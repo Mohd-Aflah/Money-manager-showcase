@@ -1,0 +1,29 @@
+# Attaches the Android app to a release. For a new version: create the release,
+# then update TAG, APK_URL (from the Expo build) and APK_SHA256 below and push.
+name: Attach APK to release
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/attach-apk.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: v1.2.0
+      APK_URL: https://expo.dev/artifacts/eas/Hvy-6hCLePAfsQKrIIsip3USw9_a2gmpl8ZVK5TMI_I.apk
+      APK_SHA256: 50f18cd90afd56a19d36e2e4bf17558cdccdda668712f397bcc561132a6ba0c5
+    steps:
+      - name: Download and check the APK
+        run: |
+          curl -sSL --fail --retry 3 -o money-manager.apk "$APK_URL"
+          echo "$APK_SHA256  money-manager.apk" | sha256sum --check
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" money-manager.apk --repo "$GITHUB_REPOSITORY" --clobber
